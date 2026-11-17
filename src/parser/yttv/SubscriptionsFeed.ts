@@ -9,6 +9,20 @@ import Tab from '../classes/Tab.js';
 import TvSurfaceContent from '../classes/tv/TvSurfaceContent.js';
 import Grid from '../classes/Grid.js';
 import SectionList from '../classes/SectionList.js';
+import type NavigationEndpoint from '../classes/NavigationEndpoint.js';
+import Thumbnail from '../classes/misc/Thumbnail.js';
+import { decodeSubscriptionsChannelParams } from '../../utils/ProtoUtils.js';
+
+export interface SubscribedChannel {
+  /** The `UC…` channel id, when it could be read from the tab's params. */
+  id?: string;
+  title: string;
+  thumbnails: Thumbnail[];
+  /** Opens this channel's uploads inside the subscriptions page. */
+  endpoint: NavigationEndpoint;
+  /** Whether YouTube flags the channel as having uploads the user has not seen yet. */
+  has_new_content: boolean;
+}
 
 export default class SubscriptionsFeed {
   readonly #page: IBrowseResponse;
@@ -16,12 +30,21 @@ export default class SubscriptionsFeed {
   readonly #continuation: string | undefined;
 
   public contents?: ObservedArray<YTNode>;
+  public channels: SubscribedChannel[] = [];
 
   constructor(response: ApiResponse, actions: Actions) {
     this.#actions = actions;
     this.#page = Parser.parseResponse<IBrowseResponse>(response.data);
 
-    const surfaceContent = this.#page.contents_memo?.getType(Tab)?.[0]?.content?.as(TvSurfaceContent)?.content;
+    const tabs = this.#page.contents_memo?.getType(Tab) ?? [];
+
+    // The first tab ("All") holds the feed. Every further tab is one subscribed channel,
+    // apart from unselectable dividers such as "A–Z".
+    this.channels = tabs.slice(1)
+      .filter((tab) => !tab.unselectable)
+      .map((tab) => SubscriptionsFeed.#parseChannel(tab));
+
+    const surfaceContent = tabs[0]?.content?.as(TvSurfaceContent)?.content;
     if (surfaceContent?.is(Grid, SectionList)) {
       this.contents = surfaceContent.contents;
       this.#continuation = surfaceContent.continuation ?? undefined;
@@ -37,6 +60,21 @@ export default class SubscriptionsFeed {
         this.#continuation = data.continuation ?? undefined;
       }
     }
+  }
+
+  static #parseChannel(tab: Tab): SubscribedChannel {
+    const params = tab.endpoint.payload?.params;
+    return {
+      id: typeof params === 'string' ? decodeSubscriptionsChannelParams(params) : undefined,
+      title: tab.title,
+      // Avatar URLs come without a scheme.
+      thumbnails: (tab.thumbnails ?? []).map((thumbnail) => new Thumbnail({
+        ...thumbnail,
+        url: thumbnail.url?.startsWith('//') ? `https:${thumbnail.url}` : thumbnail.url
+      })),
+      endpoint: tab.endpoint,
+      has_new_content: tab.presentation_style === 'NEW_CONTENT'
+    };
   }
 
   /**
