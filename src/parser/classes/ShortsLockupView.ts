@@ -30,8 +30,12 @@ export default class ShortsLockupView extends YTNode {
 
     this.entity_id = data.entityId;
     this.accessibility_text = data.accessibilityText;
-    this.thumbnail = Thumbnail.fromResponse(data.thumbnail);
     this.thumbnail_view_model = Parser.parseItem(data.thumbnailViewModel, ThumbnailView);
+    // Newer responses only carry the image inside `thumbnailViewModel`; keep
+    // `thumbnail` filled so callers reading it keep working.
+    this.thumbnail = data.thumbnail
+      ? Thumbnail.fromResponse(data.thumbnail)
+      : this.thumbnail_view_model?.image ?? [];
     this.on_tap_endpoint = new NavigationEndpoint(data.onTap);
     this.menu_on_tap = new NavigationEndpoint(data.menuOnTap);
     this.index_in_collection = data.indexInCollection;
