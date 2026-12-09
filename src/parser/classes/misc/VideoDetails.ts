@@ -22,6 +22,8 @@ export default class VideoDetails {
   is_post_live_dvr: boolean;
   is_low_latency_live_stream: boolean;
   live_chunk_readahead?: number;
+  /** YouTube Music only, e.g. MUSIC_VIDEO_TYPE_ATV (song) or MUSIC_VIDEO_TYPE_OMV (music video). */
+  music_video_type?: string;
 
   constructor(data: RawNode) {
     this.id = data.videoId;
@@ -44,5 +46,6 @@ export default class VideoDetails {
     this.is_post_live_dvr = !!data.isPostLiveDvr;
     this.is_crawlable = !!data.isCrawlable;
     this.live_chunk_readahead = data.liveChunkReadahead;
+    this.music_video_type = data.musicVideoType;
   }
 }
