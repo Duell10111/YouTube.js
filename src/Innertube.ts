@@ -344,6 +344,9 @@ export default class Innertube {
     url.searchParams.set('hl', session.context.client.hl);
     url.searchParams.set('gl', session.context.client.gl);
     url.searchParams.set('q', query);
+    // Without `oe` the endpoint answers in ISO-8859-1, which React Native's
+    // fetch decodes as UTF-8 and turns umlauts into replacement characters.
+    url.searchParams.set('oe', 'utf-8');
 
     if (previous_query)
       url.searchParams.set('pq', previous_query);
