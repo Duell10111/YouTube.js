@@ -69,7 +69,12 @@ export default class Channel extends TabbedFeed<IBrowseResponse> {
     if (!metadata && !this.page.contents)
       throw new InnertubeError('Invalid channel', this);
 
-    this.metadata = { ...metadata, ...(microformat || {}) };
+    this.metadata = {
+      ...metadata,
+      ...(microformat || {}),
+      // The microformat only holds the SEO description: cut at 160 characters and without line breaks.
+      description: metadata?.description || microformat?.description
+    };
 
     this.subscribe_button = this.page.header_memo?.getType(SubscribeButton)[0];
 
