@@ -6,7 +6,13 @@ import AccessibilityData, { type AccessibilitySupportedDatas } from './misc/Acce
 export default class MusicPlayButton extends YTNode {
   static type = 'MusicPlayButton';
 
-  public endpoint: NavigationEndpoint;
+  /**
+   * Missing when YouTube Music only sends `onTapCommandEntityKey` (seen for
+   * signed-in users on curated playlists). The command then lives in an entity
+   * store this node cannot reach, so there is nothing callable to expose.
+   */
+  public endpoint?: NavigationEndpoint;
+  public on_tap_command_entity_key?: string;
   public play_icon_type: string;
   public pause_icon_type: string;
   public icon_color: string;
@@ -15,7 +21,14 @@ export default class MusicPlayButton extends YTNode {
 
   constructor(data: RawNode) {
     super();
-    this.endpoint = new NavigationEndpoint(data.playNavigationEndpoint);
+    if ('playNavigationEndpoint' in data) {
+      this.endpoint = new NavigationEndpoint(data.playNavigationEndpoint);
+    }
+
+    if ('onTapCommandEntityKey' in data) {
+      this.on_tap_command_entity_key = data.onTapCommandEntityKey;
+    }
+
     this.play_icon_type = data.playIcon.iconType;
     this.pause_icon_type = data.pauseIcon.iconType;
 
